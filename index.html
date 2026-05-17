@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Social Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0c0e; --s1:#141416; --s2:#1c1c1f; --s3:#242428;
+  --b1:#2a2a2e; --b2:#222226;
+  --t1:#f5f5f7; --t2:#8e8e99; --t3:#48484f;
+  --green:#00d084; --yellow:#f5a623; --red:#ff453a; --blue:#0a84ff;
+  --gd:rgba(0,208,132,.1); --yd:rgba(245,166,35,.1); --rd:rgba(255,69,58,.1); --bd:rgba(10,132,255,.1);
+  --ig:#e1306c; --fb:#1877f2;
+  --r:10px; --rs:7px;
+}
+html{font-size:13px}
+body{background:var(--bg);color:var(--t1);font-family:'Inter',system-ui,sans-serif;font-size:13px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+
+/* SIDEBAR */
+.sb{position:fixed;top:0;left:0;bottom:0;width:216px;background:var(--s1);border-right:1px solid var(--b2);display:flex;flex-direction:column;padding:0;z-index:100;overflow-y:auto}
+.sb-logo{display:flex;align-items:center;gap:9px;padding:18px 16px 14px;border-bottom:1px solid var(--b2)}
+.sb-logo-icon{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#0a84ff,#bf5af2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb-logo-icon svg{width:14px;height:14px;color:#fff}
+.sb-logo-text{font-weight:700;font-size:14px;letter-spacing:-.3px}
+.sb-section{font-size:10px;font-weight:600;color:var(--t3);letter-spacing:.8px;text-transform:uppercase;padding:14px 16px 6px}
+.sb-item{display:flex;align-items:center;gap:8px;padding:7px 12px;margin:1px 8px;border-radius:var(--rs);font-size:13px;font-weight:500;color:var(--t2);cursor:pointer;transition:all .15s;border:none;background:transparent;width:calc(100% - 16px);text-align:left}
+.sb-item:hover{background:var(--s2);color:var(--t1)}
+.sb-item.active{background:var(--s3);color:var(--t1)}
+.sb-item svg{width:15px;height:15px;flex-shrink:0;opacity:.7}
+.sb-item.active svg{opacity:1}
+.sb-badge{margin-left:auto;font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px;background:var(--rd);color:var(--red)}
+.sb-brand{display:flex;align-items:center;gap:8px;padding:6px 12px;margin:1px 8px;border-radius:var(--rs);cursor:pointer;transition:all .15s;font-size:12px;color:var(--t2)}
+.sb-brand:hover{background:var(--s2);color:var(--t1)}
+.sb-brand.active{background:var(--s3);color:var(--t1)}
+.sb-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sb-status{margin-left:auto;width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.sb-bottom{margin-top:auto;padding:12px 16px;border-top:1px solid var(--b2);font-size:11px;color:var(--t3)}
+.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:5px;box-shadow:0 0 0 0 rgba(0,208,132,.4);animation:pulse 2s infinite;vertical-align:middle}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,208,132,.4)}60%{box-shadow:0 0 0 5px rgba(0,208,132,0)}}
+
+/* MAIN */
+.main{margin-left:216px;min-height:100vh;display:flex;flex-direction:column}
+.topbar{height:52px;background:rgba(12,12,14,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--b2);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:50}
+.topbar-l{display:flex;align-items:center;gap:12px}
+.page-title{font-size:14px;font-weight:600;letter-spacing:-.2px}
+.breadcrumb{font-size:12px;color:var(--t3);display:flex;align-items:center;gap:6px}
+.breadcrumb span{cursor:pointer;transition:color .15s}.breadcrumb span:hover{color:var(--t2)}
+.topbar-r{display:flex;align-items:center;gap:8px}
+.btn{font-size:11px;font-weight:500;padding:5px 12px;border-radius:6px;cursor:pointer;border:1px solid var(--b1);background:var(--s2);color:var(--t2);display:flex;align-items:center;gap:5px;transition:all .15s}
+.btn:hover{background:var(--s3);color:var(--t1);border-color:rgba(255,255,255,.15)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#0073e6}
+.btn svg{width:12px;height:12px}
+.btn.spinning svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* VIEWS */
+.view{display:none;flex:1}.view.active{display:block}
+.content{padding:20px 24px 60px}
+
+/* HIDDEN */
+.hide{display:none!important}
+
+/* ── OVERVIEW ── */
+/* KPI ROW */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+.kpi{background:var(--s1);border:1px solid var(--b2);border-radius:var(--r);padding:16px 18px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.kpi.g::after{background:var(--green)}.kpi.y::after{background:var(--yellow)}.kpi.r::after{background:var(--red)}.kpi.b::after{background:var(--blue)}.kpi.n::after{background:var(--b1)}
+.kpi-lbl{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.kpi-num{font-size:26px;font-weight:700;letter-spacing:-1px;line-height:1}
+.kpi-num.g{color:var(--green)}.kpi-num.y{color:var(--yellow)}.kpi-num.r{color:var(--red)}.kpi-num.b{color:var(--blue)}.kpi-num.n{color:var(--t2)}
+.kpi-sub{font-size:10px;color:var(--t3);margin-top:4px}
+.kpi-bar{height:3px;background:var(--s3);border-radius:2px;margin-top:10px;overflow:hidden}
+.kpi-fill{height:100%;border-radius:2px}
+
+/* ALERT BANNERS */
+.alert-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.a-banner{display:flex;align-items:center;gap:10px;background:var(--rd);border:1px solid rgba(255,69,58,.15);border-radius:var(--rs);padding:10px 14px;font-size:12px;color:#ff8c87}
+.a-banner svg{flex-shrink:0;color:var(--red);width:14px;height:14px}
+
+/* OVERVIEW GRID */
+.ov-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px}
+.ov-grid.wide{grid-template-columns:2fr 1fr}
+.ov-grid.equal{grid-template-columns:1fr 1fr}
+.card{background:var(--s1);border:1px solid var(--b2);border-radius:var(--r);padding:18px}
+.card-title{font-size:12px;font-weight:600;color:var(--t2);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.card-title svg{width:13px;height:13px;color:var(--t3)}
+
+/* BRANDS TABLE CARD */
+.brands-card{background:var(--s1);border:1px solid var(--b2);border-radius:var(--r);overflow:hidden;margin-bottom:16px}
+.brands-card-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--b2)}
+.brands-card-title{font-size:13px;font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;padding:10px 14px;text-align:left;border-bottom:1px solid var(--b2)}
+th.r{text-align:right}
+td{padding:13px 14px;border-bottom:1px solid var(--b2);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:hover td{background:var(--s2)}
+.td-r{text-align:right;font-size:12px;font-weight:500}
+.td-muted{color:var(--t3)}
+.ba{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0}
+.brow{display:flex;align-items:center;gap:10px}
+.bname{font-weight:500;font-size:13px}
+.bsub{font-size:11px;color:var(--t3);margin-top:1px}
+
+/* STATUS TAG */
+.stag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:3px 8px;border-radius:5px;white-space:nowrap}
+.stag::before{content:'';width:5px;height:5px;border-radius:50%}
+.stag.ok{background:var(--gd);color:var(--green)}.stag.ok::before{background:var(--green)}
+.stag.warn{background:var(--yd);color:var(--yellow)}.stag.warn::before{background:var(--yellow)}
+.stag.alert{background:var(--rd);color:var(--red)}.stag.alert::before{background:var(--red)}
+
+/* NET PILL */
+.npill{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:500;padding:2px 7px;border-radius:4px;margin:2px}
+.npill.ig{background:rgba(225,48,108,.1);color:var(--ig)}
+.npill.fb{background:rgba(24,119,242,.1);color:var(--fb)}
+
+/* UPCOMING */
+.up-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--b2)}
+.up-row:last-child{border-bottom:none}
+.up-av{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px;flex-shrink:0}
+.up-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-net{font-size:10px;color:var(--t3);margin-top:1px}
+.up-d{font-size:12px;font-weight:700;flex-shrink:0}
+.up-d.ok{color:var(--green)}.up-d.warn{color:var(--yellow)}.up-d.alert{color:var(--red)}
+
+/* CONSISTENCY */
+.cons-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.cons-row:last-child{margin-bottom:0}
+.cons-name{font-size:11px;font-weight:500;width:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;color:var(--t2)}
+.cons-track{flex:1;height:4px;background:var(--s3);border-radius:2px;overflow:hidden}
+.cons-fill{height:100%;border-radius:2px}
+.cons-pct{font-size:11px;font-weight:600;width:28px;text-align:right;flex-shrink:0}
+
+/* NET HEALTH */
+.nh-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--b2)}
+.nh-row:last-child{border-bottom:none}
+.nh-name{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;flex:1}
+.nh-stats{display:flex;gap:8px}
+.nhs{font-size:10px;font-weight:500}
+
+/* SCORE */
+.score-wrap{display:flex;align-items:center;gap:18px}
+.ring{position:relative;width:76px;height:76px;flex-shrink:0}
+.ring svg{width:76px;height:76px;transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:var(--s3);stroke-width:6}
+.ring-fill{fill:none;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .8s ease}
+.ring-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-num{font-size:18px;font-weight:700;letter-spacing:-1px;line-height:1}
+.ring-lbl{font-size:9px;color:var(--t3);font-weight:600;margin-top:2px}
+.score-details{flex:1;display:flex;flex-direction:column;gap:7px}
+.sdr{display:flex;justify-content:space-between;align-items:center;font-size:11px}
+.sdr-l{color:var(--t3)}
+.sdr-v{font-weight:600}
+
+/* ── BRAND VIEW ── */
+.bv-hero{background:var(--s1);border:1px solid var(--b2);border-radius:var(--r);padding:22px 24px;display:flex;align-items:center;gap:18px;margin-bottom:14px}
+.bv-avatar{width:52px;height:52px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;flex-shrink:0}
+.bv-name{font-size:18px;font-weight:700;letter-spacing:-.4px}
+.bv-meta{font-size:11px;color:var(--t3);margin-top:3px;display:flex;gap:10px}
+.bv-stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.bv-stat{background:var(--s1);border:1px solid var(--b2);border-radius:var(--r);padding:14px 16px}
+.bv-stat-lbl{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.bv-stat-val{font-size:22px;font-weight:700;letter-spacing:-.5px;line-height:1}
+.bv-stat-sub{font-size:10px;color:var(--t3);margin-top:3px}
+.bv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.prof-card{background:var(--s1);border:1px solid var(--b2);border-radius:var(--r);padding:16px}
+.prof-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.prof-net{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+.prof-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.pm{background:var(--s2);border-radius:7px;padding:9px 6px;text-align:center}
+.pm-val{font-size:15px;font-weight:700;letter-spacing:-.3px}
+.pm-lbl{font-size:10px;color:var(--t3);margin-top:2px}
+.prof-post{background:var(--s2);border-radius:7px;padding:9px 12px;font-size:11px}
+.prof-post-time{font-weight:600;color:var(--t2);margin-bottom:3px}
+.prof-post-preview{color:var(--t3);font-style:italic;line-height:1.4}
+.back-btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--t3);cursor:pointer;padding:0;margin-bottom:14px;border:none;background:transparent;transition:color .15s}
+.back-btn:hover{color:var(--t2)}
+.back-btn svg{width:13px;height:13px}
+.act-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.act-bar-row:last-child{margin-bottom:0}
+.act-bar-label{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t3);width:80px;flex-shrink:0}
+.act-track{flex:1;height:5px;background:var(--s3);border-radius:3px;overflow:hidden}
+.act-fill{height:100%;border-radius:3px}
+.act-val{font-size:11px;font-weight:600;width:32px;text-align:right;flex-shrink:0}
+.eng-row{margin-bottom:9px}
+.eng-row:last-child{margin-bottom:0}
+.eng-top{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px}
+.eng-label{display:flex;align-items:center;gap:5px}
+.eng-track{height:4px;background:var(--s3);border-radius:3px;overflow:hidden}
+.eng-fill{height:100%;border-radius:3px;opacity:.8}
+
+/* FADE */
+.fade{animation:fadeUp .25s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.d1{animation-delay:.04s}.d2{animation-delay:.08s}.d3{animation-delay:.12s}.d4{animation-delay:.16s}
+
+/* LOADING */
+#loading{position:fixed;inset:0;z-index:999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.load-ring{width:30px;height:30px;border-radius:50%;border:2px solid var(--b1);border-top-color:var(--blue);animation:spin .8s linear infinite}
+.load-t{font-size:13px;font-weight:500;color:var(--t2)}.load-s{font-size:11px;color:var(--t3)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--b1);border-radius:2px}
+
+/* MOBILE */
+@media(max-width:900px){.sb{display:none}.main{margin-left:0}.kpi-row{grid-template-columns:repeat(2,1fr)}.ov-grid,.ov-grid.wide,.ov-grid.equal,.bv-grid,.bv-stat-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="load-ring"></div>
+  <div class="load-t" id="loadText">Conectando con Meta API…</div>
+  <div class="load-s" id="loadSub">Consultando tus 4 marcas</div>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sb">
+  <div class="sb-logo">
+    <div class="sb-logo-icon">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12l4-4 3 3 5-6"/></svg>
+    </div>
+    <div class="sb-logo-text">Social Monitor</div>
+  </div>
+
+  <div class="sb-section">Panel</div>
+  <button class="sb-item active" id="navOverview" onclick="showOverview()">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="5" height="5" rx="1"/><rect x="9.5" y="1.5" width="5" height="5" rx="1"/><rect x="1.5" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg>
+    Overview
+    <span class="sb-badge hide" id="sbAlerts">0</span>
+  </button>
+
+  <div class="sb-section">Marcas</div>
+  <div id="sbBrands"></div>
+
+  <div class="sb-bottom">
+    <span class="live-dot"></span><span id="sbSync">Sincronizando…</span>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-l">
+      <div class="page-title" id="pageTitle">Overview</div>
+      <div class="breadcrumb" id="breadcrumb"></div>
+    </div>
+    <div class="topbar-r">
+      <span style="font-size:11px;color:var(--t3)" id="lastSync">—</span>
+      <button class="btn primary" id="refreshBtn" onclick="doRefresh()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8A5.5 5.5 0 1 1 8 2.5c1.8 0 3.4.87 4.4 2.2"/><path d="M10 2l2.5 2.5L10 7"/></svg>
+        Actualizar
+      </button>
+    </div>
+  </div>
+
+  <!-- OVERVIEW VIEW -->
+  <div class="view active" id="viewOverview">
+    <div class="content">
+
+      <!-- ALERT BANNERS -->
+      <div class="alert-wrap hide" id="alertWrap"></div>
+
+      <!-- KPIs -->
+      <div class="kpi-row fade">
+        <div class="kpi g">
+          <div class="kpi-lbl">Al día</div>
+          <div class="kpi-num g" id="kOk">—</div>
+          <div class="kpi-sub">perfiles activos</div>
+          <div class="kpi-bar"><div class="kpi-fill" id="bOk" style="background:var(--green)"></div></div>
+        </div>
+        <div class="kpi y">
+          <div class="kpi-lbl">Atención</div>
+          <div class="kpi-num y" id="kWarn">—</div>
+          <div class="kpi-sub">más de 3 días sin publicar</div>
+          <div class="kpi-bar"><div class="kpi-fill" id="bWarn" style="background:var(--yellow)"></div></div>
+        </div>
+        <div class="kpi r">
+          <div class="kpi-lbl">En alerta</div>
+          <div class="kpi-num r" id="kAlert">—</div>
+          <div class="kpi-sub">más de 4 días sin publicar</div>
+          <div class="kpi-bar"><div class="kpi-fill" id="bAlert" style="background:var(--red)"></div></div>
+        </div>
+        <div class="kpi b">
+          <div class="kpi-lbl">Publicaciones hoy</div>
+          <div class="kpi-num b" id="kToday">—</div>
+          <div class="kpi-sub">en todos los perfiles</div>
+          <div class="kpi-bar"><div class="kpi-fill" id="bToday" style="background:var(--blue)"></div></div>
+        </div>
+        <div class="kpi n">
+          <div class="kpi-lbl">Total perfiles</div>
+          <div class="kpi-num n" id="kTotal">—</div>
+          <div class="kpi-sub" id="kBrands">marcas</div>
+          <div class="kpi-bar"><div class="kpi-fill" style="width:100%;background:var(--b1)"></div></div>
+        </div>
+      </div>
+
+      <!-- MARCAS TABLE -->
+      <div class="brands-card fade d1">
+        <div class="brands-card-head">
+          <div class="brands-card-title">Marcas</div>
+          <div style="display:flex;gap:6px">
+            <button class="btn fpill active" onclick="setFilter('all',this)">Todas</button>
+            <button class="btn fpill" onclick="setFilter('alert',this)" style="border-color:rgba(255,69,58,.3);color:var(--red)">Alerta</button>
+            <button class="btn fpill" onclick="setFilter('warn',this)" style="border-color:rgba(245,166,35,.3);color:var(--yellow)">Atención</button>
+            <button class="btn fpill" onclick="setFilter('ok',this)" style="border-color:rgba(0,208,132,.3);color:var(--green)">Al día</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr>
+            <th>Marca</th>
+            <th>Redes</th>
+            <th>Estado</th>
+            <th class="r">Último post</th>
+            <th class="r">Seguidores</th>
+            <th class="r">Consistencia</th>
+          </tr></thead>
+          <tbody id="brandsBody"></tbody>
+        </table>
+      </div>
+
+      <!-- BOTTOM ROW -->
+      <div class="ov-grid fade d2">
+
+        <!-- UPCOMING -->
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></svg>
+            Próximos a vencer
+          </div>
+          <div id="upcomingList"></div>
+        </div>
+
+        <!-- CONSISTENCY -->
+        <div class="card">
+          <div class="card-title">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12l4-4 3 3 5-6"/></svg>
+            Consistencia — 30 días
+          </div>
+          <div id="consList"></div>
+        </div>
+
+        <!-- SCORE + NET HEALTH -->
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="card">
+            <div class="card-title">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 8l3-1.8M8 8V5"/></svg>
+              Salud general
+            </div>
+            <div class="score-wrap">
+              <div class="ring">
+                <svg viewBox="0 0 76 76">
+                  <circle class="ring-track" cx="38" cy="38" r="28"/>
+                  <circle class="ring-fill" id="scoreRing" cx="38" cy="38" r="28" stroke="var(--blue)" stroke-dasharray="175.9" stroke-dashoffset="175.9"/>
+                </svg>
+                <div class="ring-text">
+                  <div class="ring-num" id="scoreNum">—</div>
+                  <div class="ring-lbl">SCORE</div>
+                </div>
+              </div>
+              <div class="score-details">
+                <div class="sdr"><span class="sdr-l">Perfiles OK</span><span class="sdr-v" id="sOk">—</span></div>
+                <div class="sdr"><span class="sdr-l">Alertas</span><span class="sdr-v" id="sAlerts">—</span></div>
+                <div class="sdr"><span class="sdr-l">Marcas</span><span class="sdr-v" id="sBrands">—</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M5 8h6M5 5.5h3M5 10.5h4"/></svg>
+              Estado por red
+            </div>
+            <div id="netHealth"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- BRAND DETAIL VIEW -->
+  <div class="view" id="viewBrand">
+    <div class="content">
+      <button class="back-btn" onclick="showOverview()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12L6 8l4-4"/></svg>
+        Volver al overview
+      </button>
+      <div id="brandContent"></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ── CONFIG — tokens manejados por el servidor (api/pages.js) ─────────────────
+const WARN=3,ALERT=4,API='v25.0';
+const NI={
+  ig:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`,
+  fb:`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>`,
+};
+let DATA=[],FILTER='all';
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+const ds=d=>d?Math.floor((Date.now()-new Date(d))/86400000):999;
+const st=d=>{const n=ds(d);return n>ALERT?'alert':n>WARN?'warn':'ok'};
+const ws=p=>{if(p.some(x=>st(x.lastPost)==='alert'))return'alert';if(p.some(x=>st(x.lastPost)==='warn'))return'warn';return'ok'};
+const ta=d=>{if(!d)return'Sin datos';const m=Math.floor((Date.now()-new Date(d))/60000),h=Math.floor(m/60),dy=Math.floor(h/24);if(m<60)return`hace ${m}m`;if(h<24)return`hace ${h}h`;if(dy===1)return'ayer';return`hace ${dy} días`};
+const fmtn=n=>{n=parseInt(n)||0;if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return String(n)};
+const SL={ok:'Al día',warn:'Atención',alert:'Alerta'};
+const parseFol=s=>{if(!s||s==='—')return 0;const n=parseFloat(s);return s.includes('M')?n*1e6:s.includes('K')?n*1e3:n};
+
+// ── FETCH ─────────────────────────────────────────────────────────────────────
+async function fetchAll(){
+  document.getElementById('loadText').textContent='Consultando Meta API…';
+  const r=await fetch('/api/pages');
+  const json=await r.json();
+  if(!json.ok)throw new Error(json.error||'Error en el servidor');
+  return json.data;
+}
+
+// ── OVERVIEW RENDER ───────────────────────────────────────────────────────────
+function renderOverview(){
+  let ok=0,warn=0,alert=0,today=0,total=0;
+  DATA.forEach(b=>b.profiles.forEach(p=>{
+    total++;const s=st(p.lastPost);
+    if(s==='ok')ok++;else if(s==='warn')warn++;else alert++;
+    if(ds(p.lastPost)===0)today++;
+  }));
+
+  // KPIs
+  document.getElementById('kOk').textContent=ok;
+  document.getElementById('kWarn').textContent=warn;
+  document.getElementById('kAlert').textContent=alert;
+  document.getElementById('kToday').textContent=today;
+  document.getElementById('kTotal').textContent=total;
+  document.getElementById('kBrands').textContent=`en ${DATA.length} marcas`;
+  document.getElementById('bOk').style.width=`${Math.round(ok/total*100)}%`;
+  document.getElementById('bWarn').style.width=`${Math.round(warn/total*100)}%`;
+  document.getElementById('bAlert').style.width=`${Math.round(alert/total*100)}%`;
+  document.getElementById('bToday').style.width=`${Math.round(today/total*100)}%`;
+
+  // Alert banners
+  const aw=document.getElementById('alertWrap');
+  const alertBrands=DATA.filter(b=>ws(b.profiles)==='alert');
+  if(alertBrands.length){
+    aw.classList.remove('hide');
+    aw.innerHTML=alertBrands.map(b=>{
+      const an=b.profiles.filter(p=>st(p.lastPost)==='alert').map(p=>p.label).join(', ');
+      return`<div class="a-banner"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2L1.5 13h13L8 2z"/><path d="M8 6v3.5M8 11v.5"/></svg><span><strong>${b.name}</strong> — más de ${ALERT} días sin publicar en: ${an}</span></div>`;
+    }).join('');
+  }else{aw.classList.add('hide')}
+
+  // Brands table
+  const filtered=FILTER==='all'?DATA:DATA.filter(b=>ws(b.profiles)===FILTER);
+  document.getElementById('brandsBody').innerHTML=filtered.map(b=>{
+    const w=ws(b.profiles);
+    const nets=b.profiles.map(p=>`<span class="npill ${p.net}">${NI[p.net]} ${p.label}</span>`).join('');
+    const minDay=Math.min(...b.profiles.map(p=>ds(p.lastPost)));
+    const totFol=b.profiles.reduce((s,p)=>s+parseFol(p.followers),0);
+    const avg=b.profiles.reduce((s,p)=>s+Math.min(ds(p.lastPost),30),0)/b.profiles.length;
+    const pct=Math.max(0,Math.min(100,Math.round((1-avg/30)*100)));
+    const cc=pct>=70?'var(--green)':pct>=40?'var(--yellow)':'var(--red)';
+    const dayLbl=minDay>=999?'—':minDay===0?'Hoy':minDay===1?'Ayer':`Hace ${minDay}d`;
+    const folLbl=totFol>=1e6?(totFol/1e6).toFixed(1)+'M':totFol>=1e3?(totFol/1e3).toFixed(1)+'K':totFol||'—';
+    return`<tr onclick="showBrand('${b.id}')">
+      <td><div class="brow"><div class="ba" style="background:${b.color}18;color:${b.color}">${b.initial}</div><div><div class="bname">${b.name}</div><div class="bsub">${b.profiles.length} perfiles</div></div></div></td>
+      <td>${nets}</td>
+      <td><span class="stag ${w}">${SL[w]}</span></td>
+      <td class="td-r">${dayLbl}</td>
+      <td class="td-r">${folLbl}</td>
+      <td class="td-r" style="color:${cc};font-weight:600">${pct}%</td>
+    </tr>`;
+  }).join('')||`<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--t3)">Sin marcas en este filtro</td></tr>`;
+
+  // Upcoming
+  const list=[];
+  DATA.forEach(b=>b.profiles.forEach(p=>list.push({brand:b,net:p.label,days:ds(p.lastPost)})));
+  list.sort((a,b)=>b.days-a.days);
+  document.getElementById('upcomingList').innerHTML=list.slice(0,6).map(item=>{
+    const s=item.days>ALERT?'alert':item.days>WARN?'warn':'ok';
+    const lbl=item.days===0?'Hoy':item.days===1?'Ayer':item.days>=999?'Sin datos':`${item.days}d`;
+    return`<div class="up-row"><div class="up-av" style="background:${item.brand.color}18;color:${item.brand.color}">${item.brand.initial}</div><div style="flex:1;min-width:0"><div class="up-name">${item.brand.name}</div><div class="up-net">${item.net}</div></div><div class="up-d ${s}">${lbl}</div></div>`;
+  }).join('');
+
+  // Consistency
+  document.getElementById('consList').innerHTML=DATA.map(b=>{
+    const avg=b.profiles.reduce((s,p)=>s+Math.min(ds(p.lastPost),30),0)/b.profiles.length;
+    const pct=Math.max(0,Math.min(100,Math.round((1-avg/30)*100)));
+    const c=pct>=70?'var(--green)':pct>=40?'var(--yellow)':'var(--red)';
+    return`<div class="cons-row"><div class="cons-name">${b.name.split(' ')[0]}</div><div class="cons-track"><div class="cons-fill" style="width:${pct}%;background:${c}"></div></div><div class="cons-pct" style="color:${c}">${pct}%</div></div>`;
+  }).join('');
+
+  // Score
+  let okC=0,totC=0;
+  DATA.forEach(b=>b.profiles.forEach(p=>{totC++;if(st(p.lastPost)==='ok')okC++}));
+  const pct=totC?Math.round(okC/totC*100):0;
+  const sc=pct>=70?'var(--green)':pct>=40?'var(--yellow)':'var(--red)';
+  const circ=175.9;
+  document.getElementById('scoreNum').textContent=pct;
+  document.getElementById('scoreNum').style.color=sc;
+  document.getElementById('scoreRing').style.stroke=sc;
+  document.getElementById('scoreRing').style.strokeDashoffset=circ-(circ*pct/100);
+  const alc=DATA.flatMap(b=>b.profiles).filter(p=>st(p.lastPost)==='alert').length;
+  document.getElementById('sOk').textContent=`${okC} / ${totC}`;
+  document.getElementById('sAlerts').textContent=alc||'Ninguna';
+  document.getElementById('sAlerts').style.color=alc?'var(--red)':'var(--green)';
+  document.getElementById('sBrands').textContent=DATA.length;
+
+  // Net health
+  document.getElementById('netHealth').innerHTML=[{k:'fb',l:'Facebook'},{k:'ig',l:'Instagram'}].map(({k,l})=>{
+    const ps=DATA.flatMap(b=>b.profiles.filter(p=>p.net===k));
+    if(!ps.length)return'';
+    const ac=ps.filter(p=>st(p.lastPost)==='alert').length;
+    const wc=ps.filter(p=>st(p.lastPost)==='warn').length;
+    const oc=ps.filter(p=>st(p.lastPost)==='ok').length;
+    return`<div class="nh-row"><div class="nh-name">${NI[k]} ${l}</div><div class="nh-stats">${oc?`<span class="nhs" style="color:var(--green)">${oc} bien</span>`:''}${wc?`<span class="nhs" style="color:var(--yellow)">${wc} aviso</span>`:''}${ac?`<span class="nhs" style="color:var(--red)">${ac} alerta</span>`:''}</div></div>`;
+  }).join('');
+
+  // Sidebar
+  const sbA=DATA.filter(b=>ws(b.profiles)==='alert').length;
+  const badge=document.getElementById('sbAlerts');
+  badge.textContent=sbA;sbA?badge.classList.remove('hide'):badge.classList.add('hide');
+  document.getElementById('sbBrands').innerHTML=DATA.map(b=>{
+    const w=ws(b.profiles);
+    const dc=w==='alert'?'var(--red)':w==='warn'?'var(--yellow)':'var(--green)';
+    return`<div class="sb-brand" data-id="${b.id}" onclick="showBrand('${b.id}')"><div class="sb-dot" style="background:${b.color}"></div><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.name}</span><div class="sb-status" style="background:${dc}"></div></div>`;
+  }).join('');
+  const t=new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('sbSync').textContent=`Sync ${t}`;
+  document.getElementById('lastSync').textContent=`Actualizado ${t}`;
+}
+
+// ── BRAND VIEW ────────────────────────────────────────────────────────────────
+function showBrand(id){
+  const b=DATA.find(x=>x.id===id);if(!b)return;
+  document.getElementById('viewOverview').classList.remove('active');
+  document.getElementById('viewBrand').classList.add('active');
+  document.getElementById('navOverview').classList.remove('active');
+  document.getElementById('pageTitle').textContent=b.name;
+  document.getElementById('breadcrumb').innerHTML=`<span onclick="showOverview()" style="cursor:pointer">Overview</span> / ${b.name.split(' ')[0]}`;
+  document.querySelectorAll('.sb-brand').forEach(el=>el.classList.toggle('active',el.dataset.id===id));
+
+  const w=ws(b.profiles);
+  const sc=w==='alert'?'var(--red)':w==='warn'?'var(--yellow)':'var(--green)';
+  const totFol=b.profiles.reduce((s,p)=>s+parseFol(p.followers),0);
+  const totLikes=b.profiles.reduce((s,p)=>s+(p.likes||0),0);
+  const totComm=b.profiles.reduce((s,p)=>s+(p.comments||0),0);
+  const avgDay=b.profiles.filter(p=>p.lastPost).reduce((s,p)=>s+ds(p.lastPost),0)/(b.profiles.filter(p=>p.lastPost).length||1);
+  const avgDayR=Math.round(avgDay);
+  const pct=Math.max(0,Math.min(100,Math.round((1-avgDay/30)*100)));
+  const pc=pct>=70?'var(--green)':pct>=40?'var(--yellow)':'var(--red)';
+  const folFmt=totFol>=1e6?(totFol/1e6).toFixed(1)+'M':totFol>=1e3?(totFol/1e3).toFixed(1)+'K':totFol||'—';
+
+  const profCards=b.profiles.map(p=>{
+    const s=st(p.lastPost);
+    const nc=p.net==='ig'?'var(--ig)':'var(--fb)';
+    return`<div class="prof-card">
+      <div class="prof-card-top">
+        <div class="prof-net" style="color:${nc}">${NI[p.net]} ${p.label}${p.handle?` <span style="font-size:11px;font-weight:400;color:var(--t3)">${p.handle}</span>`:''}</div>
+        <span class="stag ${s}">${SL[s]}</span>
+      </div>
+      <div class="prof-metrics">
+        <div class="pm"><div class="pm-val">${p.followers}</div><div class="pm-lbl">Seguidores</div></div>
+        <div class="pm"><div class="pm-val">${(p.likes||0).toLocaleString()}</div><div class="pm-lbl">Reacciones</div></div>
+        <div class="pm"><div class="pm-val">${(p.comments||0).toLocaleString()}</div><div class="pm-lbl">Comentarios</div></div>
+      </div>
+      <div class="prof-post">
+        <div class="prof-post-time">Último post — ${ta(p.lastPost)}</div>
+        <div class="prof-post-preview">${p.preview?`"${p.preview}${p.preview.length>=70?'…':''}"`: 'Sin contenido disponible'}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const maxDay=Math.max(...b.profiles.map(p=>ds(p.lastPost)).filter(d=>d<999),1);
+  const actBars=b.profiles.map(p=>{
+    const d=ds(p.lastPost);const w2=d>=999?0:Math.max(5,Math.round((1-Math.min(d,30)/30)*100));
+    const c=st(p.lastPost)==='alert'?'var(--red)':st(p.lastPost)==='warn'?'var(--yellow)':'var(--green)';
+    return`<div class="act-bar-row"><div class="act-bar-label">${NI[p.net]} ${p.label}</div><div class="act-track"><div class="act-fill" style="width:${w2}%;background:${c}"></div></div><div class="act-val" style="color:${c}">${d>=999?'—':d===0?'Hoy':d+'d'}</div></div>`;
+  }).join('');
+
+  const totEng=(totLikes+totComm)||1;
+  const engBars=b.profiles.map(p=>{
+    const share=Math.round(((p.likes||0)+(p.comments||0))/totEng*100);
+    const nc=p.net==='ig'?'var(--ig)':'var(--fb)';
+    return`<div class="eng-row"><div class="eng-top"><div class="eng-label" style="color:${nc}">${NI[p.net]} ${p.label}</div><span style="font-size:11px;font-weight:600">${share}%</span></div><div class="eng-track"><div class="eng-fill" style="width:${share}%;background:${nc}"></div></div></div>`;
+  }).join('');
+
+  document.getElementById('brandContent').innerHTML=`
+    <div class="bv-hero fade" style="border-left:3px solid ${b.color}">
+      <div class="bv-avatar" style="background:${b.color}18;color:${b.color}">${b.initial}</div>
+      <div style="flex:1">
+        <div class="bv-name">${b.name}</div>
+        <div class="bv-meta"><span>${b.profiles.length} perfiles</span><span>·</span><span>Facebook + Instagram</span></div>
+      </div>
+      <span class="stag ${w}" style="font-size:12px;padding:5px 12px">${SL[w]}</span>
+    </div>
+
+    <div class="bv-stat-row fade d1">
+      <div class="bv-stat">
+        <div class="bv-stat-lbl">Seguidores totales</div>
+        <div class="bv-stat-val" style="color:${b.color}">${folFmt}</div>
+        <div class="bv-stat-sub">suma de perfiles</div>
+      </div>
+      <div class="bv-stat">
+        <div class="bv-stat-lbl">Reacciones últ. post</div>
+        <div class="bv-stat-val" style="color:var(--blue)">${totLikes.toLocaleString()}</div>
+        <div class="bv-stat-sub">suma de perfiles</div>
+      </div>
+      <div class="bv-stat">
+        <div class="bv-stat-lbl">Consistencia</div>
+        <div class="bv-stat-val" style="color:${pc}">${pct}%</div>
+        <div class="bv-stat-sub">últimos 30 días</div>
+      </div>
+      <div class="bv-stat">
+        <div class="bv-stat-lbl">Días sin publicar</div>
+        <div class="bv-stat-val" style="color:${sc}">${avgDayR>=999?'Sin datos':avgDayR===0?'Hoy':avgDayR+'d'}</div>
+        <div class="bv-stat-sub">promedio de perfiles</div>
+      </div>
+    </div>
+
+    <div class="bv-grid fade d2">
+      <div class="card">
+        <div class="card-title"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12l4-4 3 3 5-6"/></svg>Actividad reciente</div>
+        ${actBars}
+      </div>
+      <div class="card">
+        <div class="card-title"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 8l3-1.8M8 8V5"/></svg>Distribución de engagement</div>
+        ${engBars}
+      </div>
+    </div>
+
+    <div style="font-size:12px;font-weight:600;color:var(--t2);margin-bottom:10px" class="fade d3">Perfiles</div>
+    <div class="bv-grid fade d3">${profCards}</div>
+  `;
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function showOverview(){
+  document.getElementById('viewBrand').classList.remove('active');
+  document.getElementById('viewOverview').classList.add('active');
+  document.getElementById('navOverview').classList.add('active');
+  document.querySelectorAll('.sb-brand').forEach(el=>el.classList.remove('active'));
+  document.getElementById('pageTitle').textContent='Overview';
+  document.getElementById('breadcrumb').innerHTML='';
+}
+
+function setFilter(f,el){
+  FILTER=f;
+  document.querySelectorAll('.fpill').forEach(p=>{p.classList.remove('active');p.style.background='';p.style.color=''});
+  el.classList.add('active');
+  renderOverview();
+}
+
+async function doRefresh(){
+  const btn=document.getElementById('refreshBtn');
+  btn.classList.add('spinning');btn.disabled=true;
+  try{DATA=await fetchAll();renderOverview()}catch(e){console.error(e)}
+  btn.classList.remove('spinning');btn.disabled=false;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+window.addEventListener('load',async()=>{
+  try{
+    DATA=await fetchAll();
+    document.getElementById('loading').style.display='none';
+    renderOverview();
+  }catch(e){
+    document.getElementById('loadText').textContent='Error al conectar';
+    document.getElementById('loadSub').textContent=e.message;
+  }
+});
+</script>
+</body>
+</html>
